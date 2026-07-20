@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>筹码学习系统</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f5f4f0;
+  --surface:#ffffff;
+  --surface-2:#f9f8f5;
+  --border:#e5e3dc;
+  --border-strong:#ccc9bf;
+  --text:#1a1917;
+  --text-2:#6b6860;
+  --text-3:#9e9b93;
+  --accent:#2d6a4f;
+  --accent-bg:#eaf4ef;
+  --accent-border:#a8d5bc;
+  --accent-text:#1b4332;
+  --warn:#b45309;
+  --warn-bg:#fef3c7;
+  --warn-border:#fcd34d;
+  --warn-text:#92400e;
+  --danger:#991b1b;
+  --danger-bg:#fee2e2;
+  --radius:8px;
+  --radius-lg:14px;
+}
+@media(prefers-color-scheme:dark){:root{
+  --bg:#18171a;--surface:#242228;--surface-2:#2c2a30;
+  --border:#38363d;--border-strong:#504e57;
+  --text:#f0eee8;--text-2:#9e9b93;--text-3:#6b6860;
+  --accent:#52b788;--accent-bg:#1b3a2d;--accent-border:#2d6a4f;--accent-text:#95d5b2;
+  --warn:#fbbf24;--warn-bg:#2d2210;--warn-border:#78490a;--warn-text:#fcd34d;
+}}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:15px;line-height:1.6;min-height:100vh}
+.layout{max-width:720px;margin:0 auto;padding:1.5rem 1rem 4rem}
+
+h1{font-size:18px;font-weight:600;color:var(--text);margin-bottom:4px}
+.subtitle{font-size:13px;color:var(--text-3);margin-bottom:1.5rem}
+
+.stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:1.5rem}
+.stat{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--radius-lg);padding:14px 16px}
+.stat-label{font-size:11px;color:var(--text-3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px}
+.stat-val{font-size:24px;font-weight:600;color:var(--text);font-variant-numeric:tabular-nums}
+.stat-sub{font-size:11px;color:var(--text-3);margin-top:2px}
+
+nav{display:flex;gap:2px;background:var(--surface-2);border:0.5px solid var(--border);border-radius:var(--radius-lg);padding:4px;margin-bottom:1.5rem}
+.nav-btn{flex:1;padding:7px 4px;font-size:12px;font-weight:500;color:var(--text-2);background:none;border:none;border-radius:10px;cursor:pointer;font-family:inherit;display:flex;flex-direction:column;align-items:center;gap:3px;transition:background .15s,color .15s}
+.nav-btn i{font-size:16px}
+.nav-btn.active{background:var(--surface);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.panel{display:none}.panel.active{display:block}
+
+.card{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--radius-lg);padding:1.25rem;margin-bottom:1rem}
+.card-header{font-size:13px;font-weight:600;color:var(--text-2);display:flex;align-items:center;gap:6px;margin-bottom:1rem;text-transform:uppercase;letter-spacing:.06em}
+
+/* CLOCK WORKSPACE */
+.clock-tabs{display:flex;gap:6px;margin-bottom:1rem}
+.clock-tab{flex:1;padding:7px;font-size:12px;font-weight:500;color:var(--text-2);background:var(--surface-2);border:0.5px solid var(--border);border-radius:var(--radius);cursor:pointer;font-family:inherit;transition:.15s}
+.clock-tab.active{background:var(--accent-bg);border-color:var(--accent-border);color:var(--accent-text)}
+.clock-panel{display:none}.clock-panel.active{display:block}
+
+.clock-face{text-align:center;padding:2rem 0 1.5rem}
+.time-big{font-size:64px;font-weight:300;letter-spacing:-2px;font-variant-numeric:tabular-nums;line-height:1;color:var(--text)}
+.date-line{font-size:14px;color:var(--text-2);margin-top:8px}
+.day-line{font-size:12px;color:var(--text-3);margin-top:2px}
+
+.pomodoro-face{text-align:center;padding:1.5rem 0 1rem}
+.pomo-ring-wrap{position:relative;width:160px;height:160px;margin:0 auto 1rem}
+.pomo-ring-wrap svg{position:absolute;top:0;left:0;transform:rotate(-90deg)}
+.pomo-ring-track{fill:none;stroke:var(--border);stroke-width:6}
+.pomo-ring-fill{fill:none;stroke:var(--accent);stroke-width:6;stroke-linecap:round;transition:stroke-dashoffset .5s linear}
+.pomo-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.pomo-time{font-size:32px;font-weight:500;font-variant-numeric:tabular-nums;line-height:1}
+.pomo-label{font-size:11px;color:var(--text-3);margin-top:4px}
+.pomo-controls{display:flex;gap:8px;justify-content:center;margin-top:.5rem}
+.pomo-settings{display:flex;gap:12px;justify-content:center;margin-top:1rem;font-size:13px;color:var(--text-2)}
+.pomo-set{display:flex;align-items:center;gap:6px}
+.pomo-set input{width:48px;padding:4px 6px;font-size:13px;font-family:inherit;border:0.5px solid var(--border);border-radius:var(--radius);background:var(--surface-2);color:var(--text);text-align:center}
+.pomo-sessions{display:flex;gap:4px;justify-content:center;margin-top:8px}
+.pomo-dot{width:8px;height:8px;border-radius:50%;background:var(--border);transition:background .3s}
+.pomo-dot.done{background:var(--accent)}
+
+.sw-face{text-align:center;padding:1.5rem 0 1rem}
+.sw-big{font-size:56px;font-weight:300;letter-spacing:-2px;font-variant-numeric:tabular-nums;line-height:1}
+.sw-splits{max-height:140px;overflow-y:auto;margin-top:1rem}
+.sw-split{display:flex;justify-content:space-between;padding:5px 0;border-bottom:0.5px solid var(--border);font-size:13px;color:var(--text-2)}
+.sw-split:last-child{border-bottom:none}
+
+.log-list{max-height:320px;overflow-y:auto}
+.log-item{padding:8px 0;border-bottom:0.5px solid var(--border);display:flex;gap:10px;align-items:flex-start}
+.log-item:last-child{border-bottom:none}
+.log-dot{width:8px;height:8px;border-radius:50%;margin-top:5px;flex-shrink:0}
+.log-dot.focus{background:var(--accent)}
+.log-dot.break{background:var(--warn)}
+.log-dot.sw{background:#6366f1}
+.log-dot.task{background:#0ea5e9}
+.log-dot.redeem{background:#ec4899}
+.log-content{flex:1}
+.log-text{font-size:13px;color:var(--text)}
+.log-time{font-size:11px;color:var(--text-3);margin-top:1px}
+
+/* TASKS */
+.task-item{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:0.5px solid var(--border)}
+.task-item:last-child{border-bottom:none}
+.check-box{width:20px;height:20px;border-radius:5px;border:1.5px solid var(--border-strong);cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:.15s}
+.check-box.done{background:var(--accent);border-color:var(--accent)}
+.task-name{flex:1;font-size:14px}
+.task-name.done{text-decoration:line-through;color:var(--text-3)}
+.chip-pill{font-size:12px;font-weight:600;background:var(--warn-bg);color:var(--warn-text);padding:3px 9px;border-radius:20px;border:0.5px solid var(--warn-border)}
+
+.add-row{display:flex;gap:8px;margin-top:12px}
+.add-row input,select{padding:7px 10px;font-size:13px;font-family:inherit;border:0.5px solid var(--border);border-radius:var(--radius);background:var(--surface-2);color:var(--text)}
+.add-row input{flex:1}
+.add-row select{width:90px}
+
+/* TIMER PANEL */
+.timer-big{text-align:center;font-size:72px;font-weight:300;letter-spacing:-2px;font-variant-numeric:tabular-nums;padding:1.5rem 0 .5rem;line-height:1}
+.timer-status{text-align:center;font-size:13px;color:var(--text-3);margin-bottom:1rem}
+.btn-row{display:flex;gap:8px;justify-content:center}
+.phone-bar{background:var(--accent-bg);border:0.5px solid var(--accent-border);border-radius:var(--radius);padding:10px 14px;display:flex;justify-content:space-between;align-items:center;margin-top:12px}
+.phone-bar-label{font-size:13px;color:var(--accent-text);font-weight:500}
+.phone-bar-val{font-size:17px;font-weight:600;color:var(--accent-text)}
+.ratio-row{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.ratio-label{font-size:13px;color:var(--text-2);min-width:70px}
+
+/* SHOP */
+.shop-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.shop-item{background:var(--surface-2);border:0.5px solid var(--border);border-radius:var(--radius-lg);padding:14px}
+.shop-name{font-size:14px;font-weight:500;margin-bottom:4px}
+.shop-cost{font-size:13px;color:var(--warn-text);font-weight:600;margin-bottom:10px}
+.shop-btn{width:100%;padding:6px;font-size:12px;font-weight:500;border-radius:var(--radius);border:0.5px solid var(--border-strong);background:none;color:var(--text-2);cursor:pointer;font-family:inherit;transition:.15s}
+.shop-btn.can{border-color:var(--accent-border);color:var(--accent-text);background:var(--accent-bg)}
+.shop-btn:hover.can{opacity:.85}
+
+/* BUTTONS */
+button{font-family:inherit;cursor:pointer}
+.btn{padding:7px 18px;font-size:13px;font-weight:500;border-radius:var(--radius);border:0.5px solid var(--border-strong);background:var(--surface);color:var(--text);cursor:pointer;transition:.15s;font-family:inherit}
+.btn:hover{background:var(--surface-2)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover{opacity:.9}
+.btn.danger{background:var(--danger-bg);border-color:var(--danger);color:var(--danger)}
+
+.empty{text-align:center;padding:2rem;color:var(--text-3);font-size:13px}
+.toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:9px 20px;border-radius:20px;font-size:13px;font-weight:500;opacity:0;transition:opacity .2s;pointer-events:none;z-index:999;white-space:nowrap}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div class="layout">
+  <h1>筹码学习系统</h1>
+  <p class="subtitle">双轨激励 · 时长换手机时间 · 筹码换奖励</p>
+
+  <div class="stat-grid">
+    <div class="stat">
+      <div class="stat-label">总筹码</div>
+      <div class="stat-val" id="s-chips">0</div>
+      <div class="stat-sub">可兑换</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">今日学习</div>
+      <div class="stat-val" id="s-study">0m</div>
+      <div class="stat-sub">时长轨道</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">手机余额</div>
+      <div class="stat-val" id="s-phone">0m</div>
+      <div class="stat-sub">今日可用</div>
+    </div>
+  </div>
+
+  <nav>
+    <button class="nav-btn active" onclick="switchNav('clock',this)">
+      <i class="ti ti-clock"></i>时钟
+    </button>
+    <button class="nav-btn" onclick="switchNav('timer',this)">
+      <i class="ti ti-player-play"></i>时长
+    </button>
+    <button class="nav-btn" onclick="switchNav('tasks',this)">
+      <i class="ti ti-list-check"></i>任务
+    </button>
+    <button class="nav-btn" onclick="switchNav('shop',this)">
+      <i class="ti ti-shopping-bag"></i>商店
+    </button>
+    <button class="nav-btn" onclick="switchNav('log',this)">
+      <i class="ti ti-history"></i>记录
+    </button>
+  </nav>
+
+  <!-- CLOCK WORKSPACE -->
+  <div class="panel active" id="panel-clock">
+    <div class="card">
+      <div class="clock-tabs">
+        <button class="clock-tab active" onclick="switchClock('time',this)">时钟</button>
+        <button class="clock-tab" onclick="switchClock('pomo',this)">番茄钟</button>
+        <button class="clock-tab" onclick="switchClock('sw',this)">正计时</button>
+        <button class="clock-tab" onclick="switchClock('log',this)">Session Log</button>
+      </div>
+
+      <!-- Clock -->
+      <div class="clock-panel active" id="cp-time">
+        <div class="clock-face">
+          <div class="time-big" id="clock-time">00:00:00</div>
+          <div class="date-line" id="clock-date">—</div>
+          <div class="day-line" id="clock-day">—</div>
+        </div>
+      </div>
+
+      <!-- Pomodoro -->
+      <div class="clock-panel" id="cp-pomo">
+        <div class="pomodoro-face">
+          <div class="pomo-ring-wrap">
+            <svg viewBox="0 0 160 160" width="160" height="160">
+              <circle class="pomo-ring-track" cx="80" cy="80" r="70"/>
+              <circle class="pomo-ring-fill" id="pomo-ring" cx="80" cy="80" r="70"
+                stroke-dasharray="439.8" stroke-dashoffset="0"/>
+            </svg>
+            <div class="pomo-center">
+              <div class="pomo-time" id="pomo-display">25:00</div>
+              <div class="pomo-label" id="pomo-mode-label">专注</div>
+            </div>
+          </div>
+          <div class="pomo-sessions" id="pomo-dots"></div>
+          <div class="pomo-controls" style="margin-top:1rem">
+            <button class="btn" onclick="pomoPause()" id="pomo-pause-btn">开始</button>
+            <button class="btn" onclick="pomoReset()">重置</button>
+            <button class="btn" onclick="pomoSkip()">跳过</button>
+          </div>
+          <div class="pomo-settings">
+            <div class="pomo-set">
+              <span>专注</span>
+              <input type="number" id="pomo-work-min" value="25" min="1" max="90" onchange="pomoUpdateSettings()">
+              <span>分</span>
+            </div>
+            <div class="pomo-set">
+              <span>休息</span>
+              <input type="number" id="pomo-break-min" value="5" min="1" max="30" onchange="pomoUpdateSettings()">
+              <span>分</span>
+            </div>
+            <div class="pomo-set">
+              <span>组数</span>
+              <input type="number" id="pomo-sets" value="4" min="1" max="8" onchange="pomoUpdateSettings()">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stopwatch -->
+      <div class="clock-panel" id="cp-sw">
+        <div class="sw-face">
+          <div class="sw-big" id="sw-display">00:00.0</div>
+          <div class="btn-row" style="margin-top:1rem">
+            <button class="btn primary" id="sw-start-btn" onclick="swToggle()">开始</button>
+            <button class="btn" onclick="swLap()">记圈</button>
+            <button class="btn" onclick="swReset()">重置</button>
+            <button class="btn danger" onclick="swCreditAndReset()">结束 &amp; 兑换</button>
+          </div>
+          <div class="sw-splits" id="sw-splits" style="margin-top:1rem"></div>
+        </div>
+      </div>
+
+      <!-- Session Log in clock -->
+      <div class="clock-panel" id="cp-log">
+        <div class="log-list" id="clock-log-list">
+          <div class="empty">今日暂无记录</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TIMER PANEL -->
+  <div class="panel" id="panel-timer">
+    <div class="card">
+      <div class="card-header"><i class="ti ti-settings"></i> 兑换设置</div>
+      <div class="ratio-row">
+        <span class="ratio-label">学习 : 手机</span>
+        <select id="ratio-sel" onchange="updateRatio()">
+          <option value="4">4 : 1（严格）</option>
+          <option value="3" selected>3 : 1（平衡）</option>
+          <option value="2">2 : 1（宽松）</option>
+        </select>
+      </div>
+      <div class="ratio-row">
+        <span class="ratio-label">每日上限</span>
+        <select id="max-sel" onchange="updateMax()">
+          <option value="60">60 分钟</option>
+          <option value="90">90 分钟</option>
+          <option value="120" selected>120 分钟</option>
+          <option value="180">180 分钟</option>
+        </select>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><i class="ti ti-player-play"></i> 学习计时器</div>
+      <div class="timer-big" id="timer-display">00:00:00</div>
+      <div class="timer-status" id="timer-status">准备开始</div>
+      <div class="btn-row">
+        <button class="btn primary" id="t-start" onclick="timerStart()">开始学习</button>
+        <button class="btn" id="t-pause" style="display:none" onclick="timerPause()">暂停</button>
+        <button class="btn danger" id="t-stop" style="display:none" onclick="timerStop()">结束 &amp; 兑换</button>
+      </div>
+      <div class="phone-bar" style="margin-top:1.25rem">
+        <span class="phone-bar-label"><i class="ti ti-device-mobile"></i> 今日手机余额</span>
+        <span class="phone-bar-val" id="phone-bar">0 分钟</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- TASKS PANEL -->
+  <div class="panel" id="panel-tasks">
+    <div class="card">
+      <div class="card-header"><i class="ti ti-plus"></i> 添加任务</div>
+      <div class="add-row">
+        <input type="text" id="new-task" placeholder="任务名称，例如：完成调研笔记">
+        <input type="number" id="new-chips" value="2" min="1" max="99" style="width:80px;text-align:center" placeholder="筹码">
+        <button class="btn primary" onclick="addTask()">添加</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><i class="ti ti-list-check"></i> 今日任务</div>
+      <div id="task-list"><div class="empty">还没有任务，添加一个吧</div></div>
+    </div>
+  </div>
+
+  <!-- SHOP PANEL -->
+  <div class="panel" id="panel-shop">
+    <div class="card">
+      <div class="card-header"><i class="ti ti-plus"></i> 添加奖励</div>
+      <div class="add-row">
+        <input type="text" id="new-reward" placeholder="奖励名称，例如：点外卖">
+        <select id="new-cost">
+          <option value="5">5筹码</option>
+          <option value="10">10筹码</option>
+          <option value="20" selected>20筹码</option>
+          <option value="30">30筹码</option>
+          <option value="50">50筹码</option>
+          <option value="100">100筹码</option>
+        </select>
+        <button class="btn primary" onclick="addReward()">添加</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><i class="ti ti-shopping-bag"></i> 奖励清单</div>
+      <div class="shop-grid" id="shop-grid"></div>
+    </div>
+  </div>
+
+  <!-- LOG PANEL -->
+  <div class="panel" id="panel-log">
+    <div class="card">
+      <div class="card-header"><i class="ti ti-history"></i> 全部记录</div>
+      <div class="log-list" id="main-log-list">
+        <div class="empty">暂无记录</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── STATE ───────────────────────────────────────────────
+let S = {
+  chips: 0, phoneBalance: 0, phoneMax: 120, ratio: 3,
+  tasks: [], rewards: [
+    {id:1,name:'刷30分钟短视频',cost:5},
+    {id:2,name:'看一集剧',cost:15},
+    {id:3,name:'点一次外卖',cost:30},
+    {id:4,name:'购物50元以内',cost:50}
+  ],
+  log: [], lastDay: ''
+};
+
+function save(){try{localStorage.setItem('cls2',JSON.stringify(S))}catch(e){}}
+function load(){try{const d=localStorage.getItem('cls2');if(d)S=JSON.parse(d)}catch(e){}}
+load();
+// day reset
+const today=new Date().toDateString();
+if(S.lastDay!==today){
+  S.phoneBalance=0; S.lastDay=today;
+  S.tasks=S.tasks.map(t=>({...t,done:false}));
+  save();
+}
+
+// ─── NAV ─────────────────────────────────────────────────
+function switchNav(name,btn){
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('panel-'+name).classList.add('active');
+  render();
+}
+
+// ─── CLOCK ───────────────────────────────────────────────
+const DAYS=['周日','周一','周二','周三','周四','周五','周六'];
+const MONTHS=['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
+function tickClock(){
+  const n=new Date();
+  const h=String(n.getHours()).padStart(2,'0');
+  const m=String(n.getMinutes()).padStart(2,'0');
+  const s=String(n.getSeconds()).padStart(2,'0');
+  document.getElementById('clock-time').textContent=h+':'+m+':'+s;
+  document.getElementById('clock-date').textContent=n.getFullYear()+'年'+MONTHS[n.getMonth()]+n.getDate()+'日';
+  document.getElementById('clock-day').textContent=DAYS[n.getDay()];
+}
+setInterval(tickClock,1000); tickClock();
+
+function switchClock(name,btn){
+  document.querySelectorAll('.clock-tab').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.clock-panel').forEach(p=>p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('cp-'+name).classList.add('active');
+  if(name==='log') renderClockLog();
+}
+
+// ─── POMODORO ─────────────────────────────────────────────
+let pomoState={workMin:25,breakMin:5,sets:4,current:0,isWork:true,running:false,secsLeft:0,interval:null};
+function pomoInit(){
+  pomoState.secsLeft=pomoState.workMin*60;
+  pomoState.isWork=true; pomoState.current=0;
+  pomoRenderDots(); pomoRenderTime(); updatePomoRing();
+}
+function pomoUpdateSettings(){
+  pomoState.workMin=parseInt(document.getElementById('pomo-work-min').value)||25;
+  pomoState.breakMin=parseInt(document.getElementById('pomo-break-min').value)||5;
+  pomoState.sets=parseInt(document.getElementById('pomo-sets').value)||4;
+  if(!pomoState.running){pomoState.secsLeft=pomoState.workMin*60;pomoRenderTime();pomoRenderDots();updatePomoRing();}
+}
+function pomoPause(){
+  if(pomoState.running){
+    clearInterval(pomoState.interval); pomoState.running=false;
+    document.getElementById('pomo-pause-btn').textContent='继续';
+  } else {
+    pomoState.running=true;
+    document.getElementById('pomo-pause-btn').textContent='暂停';
+    pomoState.interval=setInterval(pomoTick,1000);
+  }
+}
+function pomoReset(){
+  clearInterval(pomoState.interval); pomoState.running=false;
+  pomoState.secsLeft=pomoState.workMin*60; pomoState.isWork=true;
+  document.getElementById('pomo-pause-btn').textContent='开始';
+  pomoRenderTime(); updatePomoRing();
+}
+function pomoSkip(){pomoFinishPhase();}
+function pomoTick(){
+  if(pomoState.secsLeft>0){pomoState.secsLeft--;pomoRenderTime();updatePomoRing();}
+  else{pomoFinishPhase();}
+}
+function pomoFinishPhase(){
+  clearInterval(pomoState.interval); pomoState.running=false;
+  if(pomoState.isWork){
+    pomoState.current++;
+    const earned=Math.floor(pomoState.workMin/S.ratio);
+    S.phoneBalance=Math.min(S.phoneBalance+earned,S.phoneMax);
+    S.studyMinsToday=(S.studyMinsToday||0)+pomoState.workMin;
+    addLog('focus','番茄钟专注'+pomoState.workMin+'分钟 → +'+earned+'分钟手机时间（第'+pomoState.current+'个）','focus');
+    save(); renderStats();
+    if(pomoState.current>=pomoState.sets){
+      showToast('全部完成！共获得'+earned*pomoState.sets+'分钟手机时间');
+      pomoState.current=0; pomoState.isWork=true;
+      pomoState.secsLeft=pomoState.workMin*60;
+    } else {
+      pomoState.isWork=false;
+      pomoState.secsLeft=pomoState.breakMin*60;
+      showToast('专注完成！+'+earned+'分钟手机时间，休息'+pomoState.breakMin+'分钟');
+    }
+  } else {
+    pomoState.isWork=true;
+    pomoState.secsLeft=pomoState.workMin*60;
+    showToast('休息结束，开始下一个专注');
+  }
+  document.getElementById('pomo-pause-btn').textContent='开始';
+  pomoRenderDots(); pomoRenderTime(); updatePomoRing();
+}
+function pomoRenderTime(){
+  const m=Math.floor(pomoState.secsLeft/60),s=pomoState.secsLeft%60;
+  document.getElementById('pomo-display').textContent=String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
+  document.getElementById('pomo-mode-label').textContent=pomoState.isWork?'专注':'休息';
+}
+function updatePomoRing(){
+  const total=(pomoState.isWork?pomoState.workMin:pomoState.breakMin)*60;
+  const circ=439.8;
+  const offset=circ*(1-pomoState.secsLeft/total);
+  document.getElementById('pomo-ring').style.strokeDashoffset=offset;
+  document.getElementById('pomo-ring').style.stroke=pomoState.isWork?'var(--accent)':'var(--warn)';
+}
+function pomoRenderDots(){
+  const el=document.getElementById('pomo-dots');
+  el.innerHTML=Array.from({length:pomoState.sets},(_,i)=>
+    `<div class="pomo-dot ${i<pomoState.current?'done':''}"></div>`).join('');
+}
+pomoInit();
+
+// ─── STOPWATCH ────────────────────────────────────────────
+let swState={running:false,startTime:0,elapsed:0,laps:[],interval:null};
+function swToggle(){
+  if(swState.running){
+    clearInterval(swState.interval); swState.running=false;
+    swState.elapsed+=Date.now()-swState.startTime;
+    document.getElementById('sw-start-btn').textContent='继续';
+  } else {
+    swState.running=true; swState.startTime=Date.now();
+    document.getElementById('sw-start-btn').textContent='暂停';
+    swState.interval=setInterval(swRender,100);
+  }
+}
+function swLap(){
+  if(!swState.running&&swState.elapsed===0)return;
+  const total=swState.elapsed+(swState.running?Date.now()-swState.startTime:0);
+  swState.laps.push(total);
+  const prev=swState.laps.length>1?swState.laps[swState.laps.length-2]:0;
+  const lap=total-prev;
+  addLog('sw','记圈 #'+swState.laps.length+' — '+fmtMs(lap),'sw');
+  renderSwSplits();
+}
+function swReset(){
+  clearInterval(swState.interval); swState.running=false;
+  swState.elapsed=0; swState.laps=[];
+  document.getElementById('sw-display').textContent='00:00.0';
+  document.getElementById('sw-start-btn').textContent='开始';
+  document.getElementById('sw-splits').innerHTML='';
+}
+function swCreditAndReset(){
+  const total=swState.elapsed+(swState.running?Date.now()-swState.startTime:0);
+  const mins=Math.floor(total/60000);
+  if(mins<1){showToast('至少学习1分钟才能兑换');return;}
+  const earned=Math.floor(mins/S.ratio);
+  S.phoneBalance=Math.min(S.phoneBalance+earned,S.phoneMax);
+  addLog('focus','正计时学习'+mins+'分钟 → +'+earned+'分钟手机时间','focus');
+  save(); renderStats();
+  showToast('兑换成功！获得 '+earned+' 分钟手机时间');
+  swReset();
+}
+function swRender(){
+  const total=swState.elapsed+(swState.running?Date.now()-swState.startTime:0);
+  document.getElementById('sw-display').textContent=fmtMs(total);
+}
+function fmtMs(ms){
+  const m=Math.floor(ms/60000),s=Math.floor((ms%60000)/1000),d=Math.floor((ms%1000)/100);
+  return String(m).padStart(2,'0')+':'+String(s).padStart(2,'0')+'.'+d;
+}
+function renderSwSplits(){
+  const el=document.getElementById('sw-splits');
+  el.innerHTML=swState.laps.map((t,i)=>{
+    const prev=i>0?swState.laps[i-1]:0;
+    return `<div class="sw-split"><span>#${i+1}</span><span>${fmtMs(t-prev)}</span><span>${fmtMs(t)}</span></div>`;
+  }).reverse().join('');
+}
+
+// ─── TIMER ────────────────────────────────────────────────
+let timerSecs=0,timerRunning=false,timerInt=null;
+function timerStart(){
+  timerRunning=true;
+  document.getElementById('t-start').style.display='none';
+  document.getElementById('t-pause').style.display='';
+  document.getElementById('t-stop').style.display='';
+  document.getElementById('timer-status').textContent='学习中...';
+  timerInt=setInterval(()=>{timerSecs++;renderTimerDisplay();},1000);
+}
+function timerPause(){
+  if(timerRunning){
+    clearInterval(timerInt); timerRunning=false;
+    document.getElementById('t-pause').textContent='继续';
+    document.getElementById('timer-status').textContent='已暂停';
+  } else {
+    timerRunning=true;
+    document.getElementById('t-pause').textContent='暂停';
+    document.getElementById('timer-status').textContent='学习中...';
+    timerInt=setInterval(()=>{timerSecs++;renderTimerDisplay();},1000);
+  }
+}
+function timerStop(){
+  if(timerSecs<60){showToast('至少学习1分钟才能兑换');return;}
+  clearInterval(timerInt); timerRunning=false;
+  const mins=Math.floor(timerSecs/60);
+  const earned=Math.floor(mins/S.ratio);
+  S.phoneBalance=Math.min(S.phoneBalance+earned,S.phoneMax);
+  addLog('focus','学习'+mins+'分钟 → +'+earned+'分钟手机时间','focus');
+  save(); renderStats();
+  showToast('兑换成功！获得 '+earned+' 分钟手机时间');
+  timerSecs=0; timerRunning=false;
+  document.getElementById('t-start').style.display='';
+  document.getElementById('t-pause').style.display='none';
+  document.getElementById('t-stop').style.display='none';
+  document.getElementById('t-pause').textContent='暂停';
+  document.getElementById('timer-status').textContent='准备开始';
+  renderTimerDisplay();
+}
+function renderTimerDisplay(){
+  const h=Math.floor(timerSecs/3600),m=Math.floor((timerSecs%3600)/60),s=timerSecs%60;
+  document.getElementById('timer-display').textContent=
+    String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
+}
+function updateRatio(){S.ratio=parseInt(document.getElementById('ratio-sel').value);save();}
+function updateMax(){S.phoneMax=parseInt(document.getElementById('max-sel').value);renderStats();save();}
+
+// ─── TASKS ────────────────────────────────────────────────
+function addTask(){
+  const n=document.getElementById('new-task').value.trim();
+  const c=Math.max(1,parseInt(document.getElementById('new-chips').value)||1);
+  if(!n)return;
+  S.tasks.push({id:Date.now(),name:n,chips:c,done:false});
+  document.getElementById('new-task').value='';
+  save(); renderTasks();
+}
+function toggleTask(id){
+  const t=S.tasks.find(t=>t.id===id);
+  if(!t||t.done)return;
+  t.done=true; S.chips+=t.chips;
+  addLog('task','完成任务：'+t.name+' (+'+t.chips+'筹码)','task');
+  save(); render(); showToast('+'+t.chips+' 筹码！');
+}
+function renderTasks(){
+  const el=document.getElementById('task-list');
+  if(!S.tasks.length){el.innerHTML='<div class="empty">还没有任务，添加一个吧</div>';return;}
+  el.innerHTML=S.tasks.map(t=>`
+    <div class="task-item">
+      <div class="check-box ${t.done?'done':''}" onclick="toggleTask(${t.id})">
+        ${t.done?'<i class="ti ti-check" style="font-size:12px;color:#fff"></i>':''}
+      </div>
+      <span class="task-name ${t.done?'done':''}">${t.name}</span>
+      <span class="chip-pill">${t.chips}筹</span>
+    </div>`).join('');
+}
+
+// ─── SHOP ─────────────────────────────────────────────────
+function addReward(){
+  const n=document.getElementById('new-reward').value.trim();
+  const c=parseInt(document.getElementById('new-cost').value);
+  if(!n)return;
+  S.rewards.push({id:Date.now(),name:n,cost:c});
+  document.getElementById('new-reward').value='';
+  save(); renderShop();
+}
+function redeem(id){
+  const r=S.rewards.find(r=>r.id===id);
+  if(!r||S.chips<r.cost){showToast('筹码不足');return;}
+  S.chips-=r.cost;
+  addLog('redeem','兑换：'+r.name+' (-'+r.cost+'筹码)','redeem');
+  save(); render(); showToast('已兑换：'+r.name);
+}
+function renderShop(){
+  const el=document.getElementById('shop-grid');
+  if(!S.rewards.length){el.innerHTML='<div class="empty" style="grid-column:1/-1">添加你想要的奖励</div>';return;}
+  el.innerHTML=S.rewards.map(r=>`
+    <div class="shop-item">
+      <div class="shop-name">${r.name}</div>
+      <div class="shop-cost"><i class="ti ti-coin"></i> ${r.cost} 筹码</div>
+      <button class="shop-btn ${S.chips>=r.cost?'can':''}" onclick="redeem(${r.id})">
+        ${S.chips>=r.cost?'立即兑换':'筹码不足'}
+      </button>
+    </div>`).join('');
+}
+
+// ─── LOG ──────────────────────────────────────────────────
+function addLog(type,text,dot){
+  const now=new Date();
+  const t=now.getHours().toString().padStart(2,'0')+':'+now.getMinutes().toString().padStart(2,'0');
+  S.log.unshift({type,text,dot,time:t,date:now.toDateString()});
+  if(S.log.length>200)S.log=S.log.slice(0,200);
+  save();
+}
+function renderLog(listId){
+  const el=document.getElementById(listId);
+  const todayLogs=S.log.filter(l=>l.date===today);
+  if(!todayLogs.length){el.innerHTML='<div class="empty">今日暂无记录</div>';return;}
+  el.innerHTML=todayLogs.map(l=>`
+    <div class="log-item">
+      <div class="log-dot ${l.dot}"></div>
+      <div class="log-content">
+        <div class="log-text">${l.text}</div>
+        <div class="log-time">${l.time}</div>
+      </div>
+    </div>`).join('');
+}
+function renderClockLog(){renderLog('clock-log-list');}
+
+// ─── STATS ────────────────────────────────────────────────
+function renderStats(){
+  document.getElementById('s-chips').textContent=S.chips;
+  const studyMins=S.log.filter(l=>l.date===today&&l.dot==='focus').reduce((a,l)=>{
+    const m=l.text.match(/(\d+)分钟/);return a+(m?parseInt(m[1]):0);},0);
+  document.getElementById('s-study').textContent=studyMins+'m';
+  document.getElementById('s-phone').textContent=S.phoneBalance+'m';
+  document.getElementById('phone-bar').textContent=S.phoneBalance+' 分钟';
+  document.getElementById('ratio-sel').value=S.ratio;
+  document.getElementById('max-sel').value=S.phoneMax;
+}
+
+function render(){renderStats();renderTasks();renderShop();renderLog('main-log-list');}
+
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2200);
+}
+
+render();
+</script>
+</body>
+</html>
